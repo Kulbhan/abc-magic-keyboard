@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Magic Keyboard - Kids Learning Game</title>
+  <meta name="description" content="Fun alphabet and word keyboard typing game with voice audio for kids ages 2-7!" />
+  <meta name="theme-color" content="#8b5cf6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ABC Magic" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-main: 'Fredoka', 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', sans-serif;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --text-dark: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-main);
+      color: var(--text-dark);
+      background: linear-gradient(135deg, #7dd3fc 0%, #c084fc 50%, #fda4af 100%);
+      background-size: 200% 200%;
+      animation: bgShift 14s ease infinite;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .floating-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .cloud {
+      position: absolute;
+      font-size: 3.5rem;
+      opacity: 0.35;
+      animation: floatSlow 18s linear infinite;
+    }
+    @keyframes floatSlow {
+      0% { transform: translateX(-120px) translateY(0px); }
+      50% { transform: translateX(50vw) translateY(-18px); }
+      100% { transform: translateX(110vw) translateY(0px); }
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Top HUD */
+    .hud {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      padding: 12px 16px;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12), inset 0 -4px 0 rgba(0,0,0,0.06);
+    }
+
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: none;
+      font-family: var(--font-main);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      background: #f1f5f9;
+      color: #334155;
+      box-shadow: 0 4px 0 #cbd5e1;
+      transition: transform 0.1s, box-shadow 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-btn:hover { transform: translateY(-1px); }
+    .pill-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+    .pill-btn.active {
+      background: #fde047;
+      color: #713f12;
+      box-shadow: 0 4px 0 #eab308;
+    }
+    .pill-btn.install-btn {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: white;
+      box-shadow: 0 4px 0 #3730a3;
+    }
+    .hidden { display: none !important; }
+
+    .level-badge {
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      color: white;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+    }
+
+    /* Scorecard Bar */
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .score-chip {
+      font-weight: 700;
+      font-size: 0.98rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+    }
+    .score-right {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #22c55e;
+    }
+    .score-wrong {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #ef4444;
+    }
+    .score-total {
+      background: #e0e7ff;
+      color: #3730a3;
+      border-color: #6366f1;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 140px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .progress-track {
+      flex: 1;
+      height: 16px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #f472b6);
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Main Stage Card */
+    .stage-card {
+      background: var(--card-bg);
+      border-radius: 34px;
+      padding: 24px 20px 26px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(31, 41, 55, 0.18), inset 0 -8px 0 #e2e8f0;
+      border: 5px solid white;
+      position: relative;
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .prompt-text {
+      font-size: 1.25rem;
+      color: #64748b;
+      font-weight: 600;
+      margin: 0;
+      padding-right: 110px;
+    }
+    @media (max-width: 600px) {
+      .prompt-text { padding-right: 0; margin-top: 32px; font-size: 1.08rem; }
+    }
+
+    .letter-showcase {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .giant-letter {
+      font-size: clamp(6rem, 15vw, 9.2rem);
+      font-weight: 700;
+      line-height: 1;
+      padding: 16px 36px;
+      border-radius: 32px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 6px solid #38bdf8;
+      box-shadow: 0 12px 0 #0284c7, 0 20px 30px rgba(2, 132, 199, 0.22);
+      color: #0284c7;
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .giant-letter.celebrate {
+      background: linear-gradient(135deg, #fef08a, #fde047);
+      border-color: #f59e0b;
+      color: #b45309;
+      box-shadow: 0 12px 0 #d97706, 0 22px 35px rgba(245, 158, 11, 0.35);
+      transform: scale(1.1) rotate(-3deg);
+    }
+
+    .picture-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #fdf4ff;
+      border: 5px dashed #e879f9;
+      border-radius: 30px;
+      padding: 16px 26px;
+      min-width: 185px;
+      transition: transform 0.3s;
+    }
+    .picture-box.celebrate {
+      background: #ecfdf5;
+      border: 5px solid #10b981;
+      transform: scale(1.08);
+    }
+
+    .emoji-art {
+      font-size: clamp(4rem, 10vw, 5.8rem);
+      line-height: 1.1;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.12));
+      animation: gentleBob 2.4s ease-in-out infinite;
+    }
+
+    .word-caption {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #7e22ce;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+    .picture-box.celebrate .word-caption {
+      color: #047857;
+    }
+
+    /* Word Mode */
+    .word-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .word-emoji {
+      font-size: 5.2rem;
+      line-height: 1;
+      animation: gentleBob 2.2s ease-in-out infinite;
+      filter: drop-shadow(0 8px 12px rgba(0,0,0,0.14));
+    }
+
+    .word-tiles {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .letter-tile {
+      width: clamp(50px, 11vw, 80px);
+      height: clamp(62px, 13vw, 94px);
+      border-radius: 20px;
+      background: #f1f5f9;
+      border: 4px solid #cbd5e1;
+      box-shadow: 0 7px 0 #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      color: #64748b;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .letter-tile.current {
+      background: #fef9c3;
+      border-color: #f59e0b;
+      color: #d97706;
+      box-shadow: 0 7px 0 #d97706, 0 0 22px rgba(251, 191, 36, 0.6);
+      transform: translateY(-6px) scale(1.08);
+      animation: pulseTile 1.2s infinite;
+    }
+
+    .letter-tile.done {
+      background: linear-gradient(180deg, #4ade80, #22c55e);
+      border-color: #16a34a;
+      color: white;
+      box-shadow: 0 7px 0 #15803d;
+      transform: scale(1.02);
+    }
+
+    @keyframes pulseTile {
+      0%, 100% { transform: translateY(-6px) scale(1.08); }
+      50% { transform: translateY(-10px) scale(1.12); }
+    }
+
+    .feedback-banner {
+      min-height: 36px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ec4899;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .feedback-banner.wrong {
+      color: #dc2626;
+    }
+
+    .replay-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      border: none;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #7dd3fc;
+    }
+    .replay-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7dd3fc;
+    }
+
+    /* Visual On-Screen Keyboard */
+    .keyboard-card {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(8px);
+      border-radius: 26px;
+      padding: 12px 10px 15px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .kb-key {
+      width: clamp(26px, 7.6vw, 58px);
+      height: clamp(38px, 7vw, 54px);
+      border-radius: 13px;
+      border: none;
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 2.5vw, 1.35rem);
+      cursor: pointer;
+      background: white;
+      color: #334155;
+      box-shadow: 0 5px 0 #cbd5e1;
+      transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+    }
+
+    .kb-key:active, .kb-key.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #cbd5e1;
+      background: #bae6fd;
+    }
+
+    .kb-key.target-hint {
+      background: linear-gradient(180deg, #fde047, #facc15);
+      color: #713f12;
+      box-shadow: 0 5px 0 #ca8a04, 0 0 16px rgba(250, 204, 21, 0.85);
+      animation: keyBounce 0.9s ease-in-out infinite;
+    }
+
+    .kb-key.wrong-flash {
+      background: #fecaca;
+      color: #991b1b;
+    }
+
+    @keyframes keyBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.09); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .shake {
+      animation: shakeAnim 0.4s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      50% { transform: translateX(10px); }
+      75% { transform: translateX(-6px); }
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal {
+      background: white;
+      border-radius: 34px;
+      padding: 28px 24px;
+      max-width: 650px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.3), inset 0 -8px 0 #e2e8f0;
+      border: 6px solid #fde047;
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.9rem, 5vw, 2.6rem);
+      background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal p {
+      color: #475569;
+      font-size: 1.1rem;
+      margin: 0 0 18px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .level-choice {
+      border: 3px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 20px;
+      padding: 12px 10px;
+      cursor: pointer;
+      font-family: var(--font-main);
+      text-align: center;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      box-shadow: 0 5px 0 #cbd5e1;
+    }
+    .level-choice:hover {
+      transform: translateY(-3px);
+      border-color: #60a5fa;
+      background: #eff6ff;
+    }
+    .level-choice .lvl-num {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+    .level-choice .lvl-age {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: #fef08a;
+      color: #854d0e;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin: 4px 0;
+    }
+    .level-choice .lvl-desc {
+      font-size: 0.9rem;
+      color: #475569;
+    }
+
+    .win-stats {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 14px 0 22px;
+    }
+    .win-stat-box {
+      padding: 10px 18px;
+      border-radius: 18px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      min-width: 110px;
+    }
+
+    .big-cta {
+      border: none;
+      font-family: var(--font-main);
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding: 13px 34px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #4ade80, #22c55e);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #15803d, 0 15px 25px rgba(34, 197, 94, 0.35);
+      transition: transform 0.1s;
+    }
+    .big-cta:hover { transform: translateY(-2px); }
+    .big-cta:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #15803d;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="floating-bg">
+    <div class="cloud" style="top: 8%; animation-delay: 0s;">☁️</div>
+    <div class="cloud" style="top: 28%; animation-delay: -6s; font-size: 2.6rem;">⭐</div>
+    <div class="cloud" style="top: 68%; animation-delay: -11s;">☁️</div>
+    <div class="cloud" style="top: 82%; animation-delay: -3s; font-size: 2.8rem;">🎈</div>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main Game UI -->
+  <div class="app">
+    <div class="hud">
+      <div class="hud-row">
+        <div class="hud-group">
+          <button class="pill-btn" id="btn-levels" title="Choose Level">🏠 Levels</button>
+          <div class="level-badge" id="level-badge">Level 1 • ABC Order</div>
+        </div>
+
+        <div class="hud-group">
+          <button class="pill-btn install-btn hidden" id="btn-install">📲 Install App</button>
+          <button class="pill-btn active" id="btn-speed" title="Toggle voice speed">🐢 Slow</button>
+          <button class="pill-btn active" id="btn-hint" title="Highlight target key on screen">⌨️ Hint: ON</button>
+          <button class="pill-btn active" id="btn-sound" title="Toggle voice & sound">🔊 Sound: ON</button>
+        </div>
+      </div>
+
+      <div class="hud-row">
+        <div class="scoreboard">
+          <div class="score-chip score-right" id="score-right">✅ Right: 0</div>
+          <div class="score-chip score-wrong" id="score-wrong">❌ Wrong: 0</div>
+          <div class="score-chip score-total" id="score-total">🎯 Total: 0</div>
+          <button class="pill-btn" id="btn-reset-score" style="font-size:0.82rem; padding:5px 10px;" title="Reset points">🔄 Reset</button>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span id="progress-label" style="font-weight:700; color:#475569; font-size:0.95rem;">0/26</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-card" id="stage-card">
+      <button class="replay-btn" id="btn-replay">🔊 Hear Again</button>
+      <p class="prompt-text" id="prompt-text">Press the matching key on your keyboard!</p>
+
+      <div id="stage-content"></div>
+
+      <div class="feedback-banner" id="feedback-banner"></div>
+    </div>
+
+    <div class="keyboard-card" id="keyboard-card"></div>
+  </div>
+
+  <!-- Start / Level Picker Modal -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal">
+      <div style="font-size: 3.2rem; margin-bottom: 4px;">🌈🔤🎹</div>
+      <h1>ABC Magic Keyboard</h1>
+      <p>Type the letters you see on screen with your keyboard and hear fun audio!</p>
+
+      <div class="level-grid">
+        <button class="level-choice" onclick="startGame(1)">
+          <div class="lvl-num">Level 1</div>
+          <div class="lvl-age">Ages 2–3</div>
+          <div class="lvl-desc">A, B, C, D... in order<br>"A for Apple!"</div>
+        </button>
+        <button class="level-choice" onclick="startGame(2)">
+          <div class="lvl-num">Level 2</div>
+          <div class="lvl-age">Ages 3–4</div>
+          <div class="lvl-desc">Random A–Z Letters<br>Fun letter hunt!</div>
+        </button>
+        <button class="level-choice" onclick="startGame(3)">
+          <div class="lvl-num">Level 3</div>
+          <div class="lvl-age">Ages 4–5</div>
+          <div class="lvl-desc">3-Letter Words<br>CAT, DOG, SUN...</div>
+        </button>
+        <button class="level-choice" onclick="startGame(4)">
+          <div class="lvl-num">Level 4</div>
+          <div class="lvl-age">Ages 5–6</div>
+          <div class="lvl-desc">4-Letter Words<br>LION, STAR, CAKE...</div>
+        </button>
+        <button class="level-choice" onclick="startGame(5)">
+          <div class="lvl-num">Level 5</div>
+          <div class="lvl-age">Ages 6–7</div>
+          <div class="lvl-desc">Big Words!<br>APPLE, TIGER, TRAIN...</div>
+        </button>
+      </div>
+
+      <button class="big-cta" onclick="startGame(1)">PLAY LEVEL 1 🚀</button>
+    </div>
+  </div>
+
+  <!-- Level Complete Celebration Modal -->
+  <div class="overlay hidden" id="win-overlay">
+    <div class="modal">
+      <div style="font-size: 4.2rem;">🏆🎉🌟</div>
+      <h1 id="win-title">Amazing Job!</h1>
+      <p id="win-desc">You finished Level 1!</p>
+
+      <div class="win-stats" id="win-stats"></div>
+
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <button class="big-cta" id="btn-next-level">Next Level ➡️</button>
+        <button class="pill-btn" style="font-size: 1.1rem; padding: 14px 22px;" onclick="showLevelMenu()">All Levels</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. EDUCATIONAL CONTENT DATA (Ages 2 to 7)
+    // ==========================================
+    const ALPHABET_DATA = [
+      { letter: 'A', word: 'Apple', emoji: '🍎', color: '#ef4444' },
+      { letter: 'B', word: 'Ball', emoji: '⚽', color: '#3b82f6' },
+      { letter: 'C', word: 'Cat', emoji: '🐱', color: '#f97316' },
+      { letter: 'D', word: 'Dog', emoji: '🐶', color: '#a16207' },
+      { letter: 'E', word: 'Elephant', emoji: '🐘', color: '#64748b' },
+      { letter: 'F', word: 'Fish', emoji: '🐟', color: '#06b6d4' },
+      { letter: 'G', word: 'Grapes', emoji: '🍇', color: '#8b5cf6' },
+      { letter: 'H', word: 'House', emoji: '🏠', color: '#ec4899' },
+      { letter: 'I', word: 'Ice Cream', emoji: '🍦', color: '#f43f5e' },
+      { letter: 'J', word: 'Juice', emoji: '🧃', color: '#f59e0b' },
+      { letter: 'K', word: 'Kite', emoji: '🪁', color: '#10b981' },
+      { letter: 'L', word: 'Lion', emoji: '🦁', color: '#d97706' },
+      { letter: 'M', word: 'Monkey', emoji: '🐵', color: '#b45309' },
+      { letter: 'N', word: 'Nest', emoji: '🪺', color: '#65a30d' },
+      { letter: 'O', word: 'Orange', emoji: '🍊', color: '#ea580c' },
+      { letter: 'P', word: 'Penguin', emoji: '🐧', color: '#0284c7' },
+      { letter: 'Q', word: 'Queen', emoji: '👑', color: '#eab308' },
+      { letter: 'R', word: 'Rainbow', emoji: '🌈', color: '#ec4899' },
+      { letter: 'S', word: 'Sun', emoji: '☀️', color: '#f59e0b' },
+      { letter: 'T', word: 'Tiger', emoji: '🐯', color: '#f97316' },
+      { letter: 'U', word: 'Umbrella', emoji: '☂️', color: '#7c3aed' },
+      { letter: 'V', word: 'Van', emoji: '🚐', color: '#2563eb' },
+      { letter: 'W', word: 'Whale', emoji: '🐳', color: '#0ea5e9' },
+      { letter: 'X', word: 'Xylophone', emoji: '🎶', color: '#db2777' },
+      { letter: 'Y', word: 'Yo-Yo', emoji: '🪀', color: '#dc2626' },
+      { letter: 'Z', word: 'Zebra', emoji: '🦓', color: '#334155' }
+    ];
+
+    const WORDS_L3 = [
+      { word: 'CAT', emoji: '🐱' }, { word: 'DOG', emoji: '🐶' },
+      { word: 'SUN', emoji: '☀️' }, { word: 'BUS', emoji: '🚌' },
+      { word: 'HAT', emoji: '🎩' }, { word: 'PIG', emoji: '🐷' },
+      { word: 'BEE', emoji: '🐝' }, { word: 'CAR', emoji: '🚗' },
+      { word: 'ANT', emoji: '🐜' }, { word: 'FOX', emoji: '🦊' }
+    ];
+
+    const WORDS_L4 = [
+      { word: 'LION', emoji: '🦁' }, { word: 'FROG', emoji: '🐸' },
+      { word: 'STAR', emoji: '⭐' }, { word: 'TREE', emoji: '🌳' },
+      { word: 'FISH', emoji: '🐟' }, { word: 'MOON', emoji: '🌙' },
+      { word: 'CAKE', emoji: '🍰' }, { word: 'DUCK', emoji: '🦆' },
+      { word: 'BOAT', emoji: '⛵' }, { word: 'BEAR', emoji: '🐻' }
+    ];
+
+    const WORDS_L5 = [
+      { word: 'APPLE', emoji: '🍎' }, { word: 'TIGER', emoji: '🐯' },
+      { word: 'TRAIN', emoji: '🚂' }, { word: 'HOUSE', emoji: '🏠' },
+      { word: 'SMILE', emoji: '😊' }, { word: 'HEART', emoji: '❤️' },
+      { word: 'GRAPE', emoji: '🍇' }, { word: 'CLOUD', emoji: '☁️' },
+      { word: 'ZEBRA', emoji: '🦓' }, { word: 'RABBIT', emoji: '🐰' }
+    ];
+
+    const LEVEL_INFO = {
+      1: { name: 'Level 1 • ABC Order', prompt: 'Find and press this letter on your keyboard!' },
+      2: { name: 'Level 2 • Letter Hunt', prompt: 'Can you spot this letter on your keyboard?' },
+      3: { name: 'Level 3 • 3-Letter Words', prompt: 'Type each glowing letter to spell the word!' },
+      4: { name: 'Level 4 • 4-Letter Words', prompt: 'Type the word you see on screen!' },
+      5: { name: 'Level 5 • Big Words!', prompt: 'Superstar typer! Spell the big word!' }
+    };
+
+    const PRAISES = ['Awesome!', 'Yay! Great job!', 'Super!', 'Woohoo!', 'Clever kid!', 'Fantastic!'];
+
+    // ==========================================
+    // 2. GAME STATE & SCORECARD
+    // ==========================================
+    let currentLevel = 1;
+    let itemsQueue = [];
+    let currentIndex = 0;
+    let wordCharIndex = 0;
+    let rightCount = 0;
+    let wrongCount = 0;
+    let soundEnabled = true;
+    let hintEnabled = true;
+    let slowSpeech = true; // Slow clear voice ON by default
+    let isTransitioning = false;
+    let selectedVoice = null;
+
+    function updateScoreUI() {
+      const total = rightCount + wrongCount;
+      document.getElementById('score-right').textContent = `✅ Right: ${rightCount}`;
+      document.getElementById('score-wrong').textContent = `❌ Wrong: ${wrongCount}`;
+      document.getElementById('score-total').textContent = `🎯 Total: ${total}`;
+    }
+
+    // ==========================================
+    // 3. AUDIO & SLOW VOICE ENGINE
+    // ==========================================
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      selectedVoice =
+        voices.find(v => v.lang.startsWith('en') && /Samantha|Google US English|Google UK English Female|Zira|Karen|Rishi/i.test(v.name)) ||
+        voices.find(v => v.lang.startsWith('en')) ||
+        voices[0];
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speak(text, onDone) {
+      if (!soundEnabled || !('speechSynthesis' in window)) {
+        if (onDone) setTimeout(onDone, 1000);
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      if (selectedVoice) utter.voice = selectedVoice;
+      utter.rate = slowSpeech ? 0.68 : 0.92; // Slow & very clear for young kids
+      utter.pitch = 1.1;
+
+      let finished = false;
+      const finishOnce = () => {
+        if (finished) return;
+        finished = true;
+        if (onDone) onDone();
+      };
+
+      utter.onend = () => setTimeout(finishOnce, 250);
+      utter.onerror = finishOnce;
+      // Generous fallback timeout so slow speech never gets cut off or stuck
+      const safetyMs = Math.max(3200, Math.round(text.length * (slowSpeech ? 210 : 140)));
+      setTimeout(finishOnce, safetyMs);
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function playTone(freq, duration = 0.14, type = 'sine', delay = 0) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playChimeSuccess() {
+      playTone(523.25, 0.12, 'triangle', 0);
+      playTone(659.25, 0.12, 'triangle', 0.08);
+      playTone(783.99, 0.18, 'triangle', 0.16);
+      playTone(1046.5, 0.28, 'triangle', 0.24);
+    }
+
+    function playGentleOops() {
+      playTone(250, 0.14, 'sine', 0);
+      playTone(195, 0.2, 'sine', 0.12);
+    }
+
+    // ==========================================
+    // 4. CONFETTI PARTICLE SYSTEM
+    // ==========================================
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function burstConfetti(count = 45) {
+      const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#a855f7'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+          y: window.innerHeight / 2 - 40,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 0.85) * 15,
+          size: 7 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14,
+          life: 1
+        });
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.38;
+        p.rot += p.vRot;
+        p.life -= 0.015;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      requestAnimationFrame(animateConfetti);
+    }
+    animateConfetti();
+
+    // ==========================================
+    // 5. VISUAL QWERTY KEYBOARD
+    // ==========================================
+    const KB_ROWS = [
+      ['Q','W','E','R','T','Y','U','I','O','P'],
+      ['A','S','D','F','G','H','J','K','L'],
+      ['Z','X','C','V','B','N','M']
+    ];
+
+    function buildKeyboard() {
+      const container = document.getElementById('keyboard-card');
+      container.innerHTML = '';
+      KB_ROWS.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'kb-row';
+        row.forEach(letter => {
+          const btn = document.createElement('button');
+          btn.className = 'kb-key';
+          btn.textContent = letter;
+          btn.id = `key-${letter}`;
+          btn.addEventListener('click', () => handleLetterInput(letter));
+          rowEl.appendChild(btn);
+        });
+        container.appendChild(rowEl);
+      });
+    }
+    buildKeyboard();
+
+    function updateKeyboardHint() {
+      document.querySelectorAll('.kb-key').forEach(k => k.classList.remove('target-hint'));
+      if (!hintEnabled || isTransitioning) return;
+      const target = getTargetLetter();
+      if (target) {
+        const el = document.getElementById(`key-${target}`);
+        if (el) el.classList.add('target-hint');
+      }
+    }
+
+    // ==========================================
+    // 6. GAMEPLAY LOGIC
+    // ==========================================
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame(level) {
+      initAudio();
+      currentLevel = level;
+      currentIndex = 0;
+      wordCharIndex = 0;
+      isTransitioning = false;
+
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('win-overlay').classList.add('hidden');
+
+      if (level === 1) {
+        itemsQueue = [...ALPHABET_DATA];
+      } else if (level === 2) {
+        itemsQueue = shuffle(ALPHABET_DATA).slice(0, 10);
+      } else if (level === 3) {
+        itemsQueue = shuffle(WORDS_L3).slice(0, 8);
+      } else if (level === 4) {
+        itemsQueue = shuffle(WORDS_L4).slice(0, 8);
+      } else {
+        itemsQueue = shuffle(WORDS_L5).slice(0, 8);
+      }
+
+      document.getElementById('level-badge').textContent = LEVEL_INFO[level].name;
+      document.getElementById('prompt-text').textContent = LEVEL_INFO[level].prompt;
+      updateScoreUI();
+      renderCurrentItem(true);
+    }
+
+    function getTargetLetter() {
+      const item = itemsQueue[currentIndex];
+      if (!item) return null;
+      if (currentLevel <= 2) return item.letter;
+      return item.word[wordCharIndex];
+    }
+
+    function renderCurrentItem(announce = true) {
+      const stage = document.getElementById('stage-content');
+      const feedback = document.getElementById('feedback-banner');
+      feedback.textContent = '';
+      feedback.classList.remove('wrong');
+
+      const pct = (currentIndex / itemsQueue.length) * 100;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('progress-label').textContent = `${currentIndex}/${itemsQueue.length}`;
+
+      const item = itemsQueue[currentIndex];
+
+      if (currentLevel <= 2) {
+        stage.innerHTML = `
+          <div class="letter-showcase">
+            <div class="giant-letter" id="giant-letter" style="border-color: ${item.color}; color: ${item.color};">
+              ${item.letter}
+            </div>
+            <div class="picture-box" id="picture-box">
+              <div class="emoji-art">${item.emoji}</div>
+              <div class="word-caption" id="word-caption" style="opacity: 0.5;">${item.word}</div>
+            </div>
+          </div>
+        `;
+        if (announce) {
+          speak(`Find, ${item.letter}`);
+        }
+      } else {
+        const tilesHtml = item.word.split('').map((ch, idx) => {
+          let cls = 'letter-tile';
+          if (idx < wordCharIndex) cls += ' done';
+          else if (idx === wordCharIndex) cls += ' current';
+          return `<div class="${cls}" id="tile-${idx}">${ch}</div>`;
+        }).join('');
+
+        stage.innerHTML = `
+          <div class="word-stage">
+            <div class="word-emoji">${item.emoji}</div>
+            <div class="word-tiles">${tilesHtml}</div>
+          </div>
+        `;
+        if (announce) {
+          speak(`Spell, ${item.word.toLowerCase()}. Press, ${item.word[0]}`);
+        }
+      }
+
+      updateKeyboardHint();
+    }
+
+    function handleLetterInput(rawKey) {
+      if (isTransitioning) return;
+      if (!document.getElementById('start-overlay').classList.contains('hidden')) return;
+      if (!document.getElementById('win-overlay').classList.contains('hidden')) return;
+
+      const pressed = rawKey.toUpperCase();
+      if (!/^[A-Z]$/.test(pressed)) return;
+
+      initAudio();
+
+      const keyBtn = document.getElementById(`key-${pressed}`);
+      if (keyBtn) {
+        keyBtn.classList.add('pressed');
+        setTimeout(() => keyBtn.classList.remove('pressed'), 140);
+      }
+
+      const target = getTargetLetter();
+      if (!target) return;
+
+      if (pressed === target) {
+        onCorrectLetter();
+      } else {
+        onWrongLetter(pressed, target);
+      }
+    }
+
+    function onCorrectLetter() {
+      const item = itemsQueue[currentIndex];
+      const feedback = document.getElementById('feedback-banner');
+      feedback.classList.remove('wrong');
+
+      // Add +1 to Right points (and Total = Right + Wrong)
+      rightCount++;
+      updateScoreUI();
+
+      if (currentLevel <= 2) {
+        isTransitioning = true;
+        updateKeyboardHint();
+
+        const letterBox = document.getElementById('giant-letter');
+        const picBox = document.getElementById('picture-box');
+        const caption = document.getElementById('word-caption');
+        if (letterBox) letterBox.classList.add('celebrate');
+        if (picBox) picBox.classList.add('celebrate');
+        if (caption) caption.style.opacity = '1';
+
+        feedback.textContent = `✨ ${item.letter} for ${item.word}! ${PRAISES[Math.floor(Math.random() * PRAISES.length)]}`;
+        playChimeSuccess();
+        burstConfetti(42);
+
+        // Slow clear voice with natural pause
+        speak(`${item.letter}. ... ${item.letter}, for ${item.word}!`, () => {
+          advanceItem();
+        });
+      } else {
+        const tile = document.getElementById(`tile-${wordCharIndex}`);
+        if (tile) {
+          tile.classList.remove('current');
+          tile.classList.add('done');
+        }
+
+        const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0];
+        playTone(scale[wordCharIndex % scale.length], 0.16, 'triangle');
+
+        wordCharIndex++;
+
+        if (wordCharIndex >= item.word.length) {
+          isTransitioning = true;
+          updateKeyboardHint();
+
+          feedback.textContent = `🎉 ${item.word}! ${PRAISES[Math.floor(Math.random() * PRAISES.length)]}`;
+          playChimeSuccess();
+          burstConfetti(55);
+
+          speak(`${item.word.toLowerCase()}! ... Great job!`, () => {
+            advanceItem();
+          });
+        } else {
+          const nextTile = document.getElementById(`tile-${wordCharIndex}`);
+          if (nextTile) nextTile.classList.add('current');
+          speak(item.word[wordCharIndex - 1]);
+          updateKeyboardHint();
+        }
+      }
+    }
+
+    function onWrongLetter(pressed, target) {
+      // Add +1 to Wrong points (and Total = Right + Wrong)
+      wrongCount++;
+      updateScoreUI();
+
+      playGentleOops();
+      const stage = document.getElementById('stage-card');
+      stage.classList.remove('shake');
+      void stage.offsetWidth;
+      stage.classList.add('shake');
+
+      const keyBtn = document.getElementById(`key-${pressed}`);
+      if (keyBtn) {
+        keyBtn.classList.add('wrong-flash');
+        setTimeout(() => keyBtn.classList.remove('wrong-flash'), 350);
+      }
+
+      const feedback = document.getElementById('feedback-banner');
+      feedback.classList.add('wrong');
+      feedback.textContent = `❌ You typed wrong (${pressed})! Try ${target}.`;
+
+      speak(`You typed wrong. Try, ${target}`);
+    }
+
+    function advanceItem() {
+      currentIndex++;
+      wordCharIndex = 0;
+      isTransitioning = false;
+
+      if (currentIndex >= itemsQueue.length) {
+        document.getElementById('progress-fill').style.width = '100%';
+        document.getElementById('progress-label').textContent = `${itemsQueue.length}/${itemsQueue.length}`;
+        showLevelComplete();
+      } else {
+        renderCurrentItem(true);
+      }
+    }
+
+    function showLevelComplete() {
+      burstConfetti(90);
+      const winOverlay = document.getElementById('win-overlay');
+      const winTitle = document.getElementById('win-title');
+      const winDesc = document.getElementById('win-desc');
+      const winStats = document.getElementById('win-stats');
+      const nextBtn = document.getElementById('btn-next-level');
+      const total = rightCount + wrongCount;
+
+      winStats.innerHTML = `
+        <div class="win-stat-box score-right">✅ Right<br>${rightCount}</div>
+        <div class="win-stat-box score-wrong">❌ Wrong<br>${wrongCount}</div>
+        <div class="win-stat-box score-total">🎯 Total<br>${total}</div>
+      `;
+
+      if (currentLevel < 5) {
+        winTitle.textContent = `Level ${currentLevel} Complete!`;
+        winDesc.textContent = `Awesome typing! Ready for Level ${currentLevel + 1}?`;
+        nextBtn.textContent = `Play Level ${currentLevel + 1} ➡️`;
+        nextBtn.onclick = () => startGame(currentLevel + 1);
+      } else {
+        winTitle.textContent = `You Are an ABC Superstar!`;
+        winDesc.textContent = `You completed all 5 levels!`;
+        nextBtn.textContent = `Play Again 🔄`;
+        nextBtn.onclick = () => startGame(1);
+      }
+
+      winOverlay.classList.remove('hidden');
+      speak(`Hooray! You finished level ${currentLevel}!`);
+    }
+
+    function showLevelMenu() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      document.getElementById('win-overlay').classList.add('hidden');
+      document.getElementById('start-overlay').classList.remove('hidden');
+    }
+
+    // ==========================================
+    // 7. EVENT LISTENERS & PWA INSTALL
+    // ==========================================
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        handleLetterInput(e.key);
+      }
+    });
+
+    document.getElementById('btn-levels').addEventListener('click', showLevelMenu);
+
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      initAudio();
+      const item = itemsQueue[currentIndex];
+      if (!item) return;
+      if (currentLevel <= 2) {
+        speak(`${item.letter}. ... ${item.letter}, for ${item.word}`);
+      } else {
+        speak(`Spell, ${item.word.toLowerCase()}. Press, ${item.word[wordCharIndex]}`);
+      }
+    });
+
+    document.getElementById('btn-speed').addEventListener('click', (e) => {
+      slowSpeech = !slowSpeech;
+      e.currentTarget.classList.toggle('active', slowSpeech);
+      e.currentTarget.textContent = slowSpeech ? '🐢 Slow' : '🐇 Normal';
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.classList.toggle('active', soundEnabled);
+      e.currentTarget.textContent = soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      if (!soundEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', (e) => {
+      hintEnabled = !hintEnabled;
+      e.currentTarget.classList.toggle('active', hintEnabled);
+      e.currentTarget.textContent = hintEnabled ? '⌨️ Hint: ON' : '⌨️ Hint: OFF';
+      updateKeyboardHint();
+    });
+
+    document.getElementById('btn-reset-score').addEventListener('click', () => {
+      rightCount = 0;
+      wrongCount = 0;
+      updateScoreUI();
+    });
+
+    // Register Service Worker for offline app mode (when hosted online)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // Show "Install App" button when supported
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('btn-install');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
